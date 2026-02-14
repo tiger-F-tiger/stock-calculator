@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>股票流通市值计算器</title>
+<style>
+    body {
+        background-color: white;  /* 背景白色 */
+        color: black;             /* 字体黑色 */
+        font-family: "Helvetica", "Arial", sans-serif;
+        padding: 20px;
+    }
+    h1 {
+        text-align: center;
+    }
+    .input-group {
+        margin-bottom: 15px;
+    }
+    label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: bold;
+    }
+    input[type="number"] {
+        width: 100%;
+        padding: 8px;
+        font-size: 16px;
+    }
+    #result {
+        margin-top: 20px;
+        padding: 15px;
+        border: 1px solid #ddd;
+        background-color: #f9f9f9;
+        white-space: pre-line;
+    }
+</style>
+</head>
+<body>
+
+<h1>股票流通市值计算器</h1>
+
+<div class="input-group">
+    <label>流通市值 (亿)</label>
+    <input type="number" id="marketValue" placeholder="请输入流通市值">
+</div>
+
+<div class="input-group">
+    <label>主升浪比例 (默认0.2)</label>
+    <input type="number" step="0.01" id="rateMain" value="0.2">
+</div>
+
+<div class="input-group">
+    <label>短期爆发比例 (默认0.1)</label>
+    <input type="number" step="0.01" id="rateShort" value="0.1">
+</div>
+
+<div class="input-group">
+    <label>强势封板比例 (默认0.02)</label>
+    <input type="number" step="0.01" id="rateStrong" value="0.02">
+</div>
+
+<div class="input-group">
+    <label>最少封板比例 (默认0.01)</label>
+    <input type="number" step="0.01" id="rateMin" value="0.01">
+</div>
+
+<div id="result">结果会在这里显示</div>
+
+<script>
+// 格式化单位，自动转换 亿 / 千万 / 万
+function formatUnit(value) {
+    if (value >= 1) return value.toFixed(2) + " 亿";
+    else if (value >= 0.1) return (value*10).toFixed(2) + " 千万";
+    else if (value >= 0.0001) return (value*10000).toFixed(2) + " 万";
+    else return (value*100000000).toFixed(2) + " 元";
+}
+
+// 核心计算函数
+function calculate() {
+    const market = parseFloat(document.getElementById('marketValue').value) || 0;
+    const mainRate = parseFloat(document.getElementById('rateMain').value) || 0.2;
+    const shortRate = parseFloat(document.getElementById('rateShort').value) || 0.1;
+    const strongRate = parseFloat(document.getElementById('rateStrong').value) || 0.02;
+    const minRate = parseFloat(document.getElementById('rateMin').value) || 0.01;
+
+    // 主升浪股
+    const mainStock = market * mainRate;
+    const dailyMinRate = 0.002; // 每天最低吸筹 0.2%
+    const dailyMaxRate = 0.005; // 每天最高吸筹 0.5%
+    const dailyMin = market * dailyMinRate;
+    const dailyMax = market * dailyMaxRate;
+    const timeMax = mainStock / dailyMin;
+    const timeMin = mainStock / dailyMax;
+
+    // 短期爆发股
+    const shortStock = market * shortRate;
+    const shortDailyMin = market * dailyMinRate;
+    const shortDailyMax = market * dailyMaxRate;
+    const shortTimeMax = shortStock / shortDailyMin;
+    const shortTimeMin = shortStock / shortDailyMax;
+
+    // 强势封板 / 最少封板 / 第一次尝试封板 / 试盘资金
+    const strongBoard = market * strongRate;
+    const minBoard = market * minRate;
+    const firstTryBoard = market * 0.5* 0.01;
+    const trialFund = market * 0.0005;
+
+    // 拼接结果
+    let result = '';
+    result += `流通市值: ${formatUnit(market)}\n`;
+    result += `每天吸筹最低: ${formatUnit(dailyMin)}\n`;
+    result += `每天吸筹最高: ${formatUnit(dailyMax)}\n\n`;
+
+    result += `主升浪股: ${formatUnit(mainStock)}\n`;
+    result += `吸筹时间: ${Math.round(timeMin)} - ${Math.round(timeMax)} 天\n\n`;
+
+    result += `短期爆发股: ${formatUnit(shortStock)}\n`;
+    result += `吸筹时间: ${Math.round(shortTimeMin)} - ${Math.round(shortTimeMax)} 天\n\n`;
+
+    result += `强势封板: ${formatUnit(strongBoard)}\n`;
+    result += `最少封板: ${formatUnit(minBoard)}\n`;
+    result += `第一次尝试封板: ${formatUnit(firstTryBoard)}\n`;
+    result += `试盘资金: ${formatUnit(trialFund)}\n`;
+
+    document.getElementById('result').textContent = result;
+}
+
+// 绑定输入事件
+['marketValue','rateMain','rateShort','rateStrong','rateMin'].forEach(id => {
+    document.getElementById(id).addEventListener('input', calculate);
+});
+</script>
+</body>
+</html>
